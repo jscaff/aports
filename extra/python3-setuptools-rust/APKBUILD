@@ -8,8 +8,8 @@ pkgdesc="Setuptools plugin for rust support"
 url="https://github.com/PyO3/setuptools-rust"
 arch="noarch"
 license="MIT"
-# TODO depends on cargo (duh)
 depends="
+    rust
 	python3-semantic-version
 	python3-setuptools
 	"

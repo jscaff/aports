@@ -2,14 +2,16 @@
 # Alpine-Maintainer: messense <messense@icloud.com>
 # Maintainer: jscaffidi <jscaffidi@qnx.com>
 pkgname=maturin
-pkgver=1.11.5
+pkgver=1.16.0
+_patch=0
 pkgrel=0
 pkgdesc="Build and publish crates with pyo3, rust-cpython and cffi bindings"
 url="https://github.com/PyO3/maturin"
 arch="all"
 license="Apache-2.0 OR MIT"
-#TODO required cargo
 makedepends="
+    perl
+    rust
 	bzip2-dev
 	dbus-dev
 	openssl-dev
@@ -17,6 +19,8 @@ makedepends="
 	python3-setuptools
 	python3-setuptools-rust
 	python3-wheel
+    qnx-io-sock-dev
+    qnx-fs-notify-dev
 	"
 # We are missing cargo-nextest and patchelf
 # checkdepends="
@@ -32,10 +36,8 @@ subpackages="
 	$pkgname-zsh-completion
 	python3-$pkgname:pkg_python3:noarch
 	"
-source="
-    $pkgname-$pkgver.tar.gz::https://github.com/PyO3/maturin/archive/v$pkgver.tar.gz
-    001-qnx-support.patch
-"
+builddir="$srcdir/$pkgname-qnx-${pkgver}_p$_patch"
+source="$pkgname-$pkgver.tar.gz::https://github.com/qnx-ports/maturin/archive/refs/tags/qnx-${pkgver}_p$_patch.tar.gz"
 options="net !check"
 
 _features="--features=full,native-tls,password-storage"
@@ -45,14 +47,13 @@ _test_filter='!test(~git_sdist_generator) & !test(~pyo3_mixed_include_exclude)'
 prepare() {
 	default_prepare
 
-    echo '[patch.crates-io]' >> "$builddir"/Cargo.toml
-    echo 'libc = { git = "https://github.com/qnx-ports/libc-rs", branch = "qnx-0.2.183" }' >> "$builddir"/Cargo.toml
-    echo 'cc = { git = "https://github.com/qnx-ports/cc-rs", branch = "qnx-1.2.48" }' >> "$builddir"/Cargo.toml
-    echo 'target-lexicon = { git = "https://github.com/qnx-ports/target-lexicon", branch = "qnx-0.13.5" }' >> "$builddir"/Cargo.toml
-    echo 'platform-info = { git = "https://github.com/qnx-ports/platform-info", branch = "qnx-2.1.0" }' >> "$builddir"/Cargo.toml
+    case "$CARCH" in
+        aarch64) triple="aarch64-unknown-qnx" ;;
+        x86_64) triple="x86_64-pc-qnx" ;;
+        *) exit 1;;
+    esac
 
-	cargo update
-    cargo fetch
+    CARGO_NET_GIT_FETCH_WITH_CLI=true cargo fetch --target="$triple" --locked
 }
 
 build() {
@@ -95,6 +96,5 @@ pkg_python3() {
 
 
 sha512sums="
-49e7976be5790f524d5a423519c4ee73ccb450f0e84fea5ba691421cd8e303cb4166324d42985b1ae321a71c4295f244632da194a5be7cacbe7951cdbc0dbb92  maturin-1.11.5.tar.gz
-a92fe36e438a1b3ddc7fb7c67cc8ab6d36b40428046fdb6d8374947093cd93257fbbad6499b6c039050fc3dd525e6fd3b67e10392bd550501cf331e6d19573fc  001-qnx-support.patch
+291016002db1439d53d7c03d13a0a747c2757cdb5f4a4e7213b1fa01cb6d1433d6e4efe8539df99e0c3c76ddeaad157010a68750cab0d7942f3d22da08dde95c  maturin-1.16.0.tar.gz
 "
